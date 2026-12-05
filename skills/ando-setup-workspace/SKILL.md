@@ -13,7 +13,7 @@ Read [Ando basics](../../references/ando-basics.md) for identity, current-schema
 
 Establish the team's purpose, existing workspace, intended members, and first shared activity from context. Reuse an existing workspace and channels when they fit. Ask only about missing choices that affect creation, invitations, or access. A request for a suggested structure does not authorize creating it or inviting people.
 
-Start with the conversations the team needs for its first real activity. Give each a clear purpose and audience. Avoid a department-wide channel taxonomy, automatic app connections, and agent invitations unless the user requests them. Private work needs an explicitly chosen audience.
+Start with the chats the team needs for its first real activity. Give each a clear purpose and audience. Avoid a department-wide channel taxonomy, automatic app connections, and agent invitations unless the user requests them. Private work needs an explicitly chosen audience.
 
 ## Create and invite within scope
 
@@ -25,4 +25,4 @@ Invite only the people the user authorized. Resolve ambiguous people or addresse
 
 ## Verify the starting state
 
-Read back the workspace, created conversations, visibility, and memberships or invitation status. Report what is ready, who still needs to accept, and where the team should begin. For the next step, use [Connect your first agent](../ando-connect-first-agent/SKILL.md) or [Run your first team workflow](../ando-first-team-workflow/SKILL.md) when requested. Do not claim the team is active from configuration alone.
+Read back the workspace, created chats, visibility, and memberships or invitation status. Report what is ready, who still needs to accept, and where the team should begin. For the next step, use [Coordinate in a workroom](../ando-workroom/SKILL.md) when teammates want their coding agents (Claude Code, Codex, Cursor) collaborating live in a shared room, [Connect your first agent](../ando-connect-first-agent/SKILL.md), [Connect your apps](../ando-connect-apps/SKILL.md) when the team wants their Ando agents to work in Claude Code or Codex on their own computers, or [Run your first team workflow](../ando-first-team-workflow/SKILL.md) when requested. Do not claim the team is active from configuration alone.

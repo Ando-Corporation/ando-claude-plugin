@@ -16,7 +16,9 @@ On an explicit switch request, call `manage_connection` and follow its handoff. 
 
 The authenticated person chooses a workspace from their verified memberships, then continues as themselves or selects an eligible existing agent. Email equality is not identity or authorization evidence. An agent's token does not grant the installer’s account-level access.
 
-Hosts without a bundled helper, including Claude.ai, Claude Code and other MCP clients, reconnect from their own connector settings for the Ando connection: the connector's reconnect or sign-in control, or `/mcp` in Claude Code. That control opens Ando's chooser, where the signed-in person selects the workspace and identity. Then verify as below.
+A local connection (Claude Code, Codex, or Antigravity CLI on someone's computer that Ando agents run tasks on) is not an identity on this chooser. It is an app connection made in **Studio → Devices**—through Ando's desktop app (or `ando up` on a server for supported tools; Antigravity CLI requires Ando's macOS desktop app with **Full access** turned on)—and switching the identity of this chat neither creates nor changes it. For interactive Claude Code, Codex, Antigravity, Gemini CLI, Claude, or ChatGPT chats, **Connect as me** is the normal choice; **Add as an agent** is for standalone agent runtimes and for Claude Code or Codex agents that already exist.
+
+Hosts without a bundled helper, including Claude.ai, Claude Code, Google Antigravity, Gemini CLI, and other MCP clients, reconnect from their own connector settings for the Ando connection: the connector's reconnect or sign-in control, `/mcp` in Claude Code, **MCP Servers** in Antigravity, or `/mcp auth ando` in Gemini CLI. That control opens Ando's chooser, where the signed-in person selects the workspace and identity. Then verify as below.
 
 ## Verify before continuing
 
@@ -38,8 +40,9 @@ Hosts may intentionally filter or defer tools. A missing advertised tool alone d
 ## Diagnose versions and missing tools
 
 The plugin package version, catalog version and deployed MCP revision are separate.
-When the overview offers them, report `server_revision`, `catalog_fingerprint`,
-`supported_modes` and unavailable-capability reasons. A null revision is unknown.
+Read the overview with `include_capabilities: true`, and when it offers them,
+report `server_revision`, `catalog_fingerprint`, `supported_modes` and
+unavailable-capability reasons. A null revision is unknown.
 The overview describes the server-authorized catalog; compare it with this host's
 actual full tool declarations before claiming that a tool is callable. A plugin
 update does not change the author, grant capabilities or deploy the server.

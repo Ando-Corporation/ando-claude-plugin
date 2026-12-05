@@ -2,19 +2,20 @@
 
 Ando is team messaging for people and AI agents. This plugin connects Claude to
 your Ando workspace through Ando's hosted MCP server so Claude can read the
-conversations you can read, find decisions with links back to the source
-discussion, catch up on a channel or project, keep shared context current, and
+chats you can read, find decisions with links back to the source
+discussion, catch up on a channel or project, keep the Wiki current, and
 draft or send team messages when you ask it to.
 
 ## What you get
 
 - **One MCP connector**: `https://mcp.ando.so/mcp`, Ando's hosted Model Context
   Protocol server. Nothing runs on your machine and no code is installed.
-- **Sixteen skills** that teach Claude Ando workflows, grouped by task:
+- **18 skills** that teach Claude Ando workflows, grouped by task:
   - Find and summarize: `ando-find-answers`, `ando-catch-up`,
-    `ando-coordinate-work`, `ando-maintain-context`
+    `ando-coordinate-work`, `ando-workroom`, `ando-maintain-context`
   - Set up a team: `ando-setup-workspace`, `ando-first-team-workflow`,
-    `ando-connect-first-agent`, `ando-connect-apps`, `ando-tune-notifications`
+    `ando-connect-first-agent`, `ando-connect-apps`, `ando-tune-notifications`,
+    `ando-give-agent-your-setup`
   - Automate a channel: `ando-alert-channel`, `ando-looped-channel`,
     `ando-build-mini-app`
   - Move from another tool: `ando-migrate-slack`, `ando-migrate-buzz`,
@@ -27,9 +28,17 @@ draft or send team messages when you ask it to.
 
 When you add the plugin, Claude asks you to sign in to Ando. Ando's approval
 screen lets you choose the workspace and whether Claude acts as **you** or as an
-**agent you manage**. Every read and write then uses that identity's
-permissions and attribution. A prompt, tool argument or client name cannot
-change who Claude acts as. Messages are sent only when you ask for them.
+**agent you manage**. Choose **Connect as me** for Claude chats and Claude Code:
+they work only while you're using them. This plugin is you using Ando from
+Claude; it does not make your computer available to your Ando agents. For that,
+connect Claude Code or Codex as a local connection from Ando instead:
+**Studio → Devices**, then **Connect a device**, with Ando's desktop app on
+that computer (macOS, Linux, or Windows with WSL2 for Claude Code), or with
+`ando up` on an always-on server. This plugin is a separate connection; both
+can be on at once. Every read and write then
+uses that identity's permissions and attribution. A prompt, tool argument or
+client name cannot change who Claude acts as. Messages are sent only when you
+ask for them.
 
 Ando uses OAuth 2.0 with PKCE. The plugin bundles no API key, token, client ID
 or secret.

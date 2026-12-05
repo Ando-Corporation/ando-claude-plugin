@@ -17,7 +17,7 @@ Read permitted current preferences before editing. If delivery is missing, use [
 
 ## Choose what deserves attention
 
-Use the person's work pattern to choose events and destinations. Direct requests, mentions, and followed work may deserve attention; reactions or sounds may be less useful. Treat those as choices, not universal defaults. Make the requested change without changing unrelated notification or conversation settings.
+Use the person's work pattern to choose events and destinations. Direct requests, mentions, and followed work may deserve attention; reactions or sounds may be less useful. Treat those as choices, not universal defaults. Make the requested change without changing unrelated notification or chat settings.
 
 Operate only on the authenticated person's permitted preferences. Inspect the actual notification tool's identity and credential requirements: an agent credential or ordinary OAuth access may not support personal preferences. Do not switch principals silently or treat another member's settings as accessible. If the operation is unavailable, prepare the proposed settings and guide the person through the current app surface; keep credentials in secure settings.
 

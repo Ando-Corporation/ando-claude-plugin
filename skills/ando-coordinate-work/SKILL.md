@@ -11,6 +11,8 @@ Read [Ando basics](../../references/ando-basics.md) for identity, current-schema
 
 Read the relevant discussion and replies. Extract explicit commitments, open requests, dependencies, deadlines, and stated owners. Preserve links to the supporting discussion. A suggestion is not an agreed assignment; the message author is not automatically the owner.
 
+When the agreed next step is code work for an Ando agent, say where it will run if the thread shows it: the agent may hand it to a teammate's Claude Code or Codex (a local connection the teammate granted), and its message then shows the running task. That runs only while that teammate's computer is awake with Ando's desktop app open (or while a server's connector is up); a paused or queued task is not a dropped commitment, and only its owner can move it to Ando's cloud. Treat the notice the task posts in the thread as the result, and a pushed branch or pull request as the owner's commits, made with their GitHub sign-in.
+
 Resolve people and agents through current member discovery. Ask about ambiguous owners, dates/timezones, destinations, or authority before a dependent write. Do not ask again when the user has already supplied the answer or approved the exact action.
 
 Before creating or updating tasks, inspect permitted existing tasks and search for the same outcome/source to avoid duplicates. Use the actual task contract, state, audience, and revision. On access denial, disclose the gap and provide proposed next steps rather than repeatedly inspecting inaccessible tasks. Do not convert a task-access failure into an unsupported mutation.

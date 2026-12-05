@@ -67,6 +67,6 @@ archiving, so review those changes before a later delta import.
 The maintained importer preserves source authors and times without sending
 notifications or adding unread state. Imported channels do not simply merge
 with same-named existing channels, and imported DMs may be separate from
-existing Ando DMs. Check actual resulting names and conversation mappings.
+existing Ando DMs. Check actual resulting names and chat mappings.
 An export/import run is a history migration, not continuous Buzz sync or
 automatic migration of app integrations.
