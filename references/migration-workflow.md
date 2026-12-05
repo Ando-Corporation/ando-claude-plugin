@@ -1,6 +1,6 @@
 # Messaging platform migration
 
-Help the team move a bounded set of conversations and working practices into
+Help the team move a bounded set of chats and working practices into
 Ando. A migration plan, imported history, a live bridge, and a completed cutover
 are separate outcomes. Report which the user requested and which is achieved.
 

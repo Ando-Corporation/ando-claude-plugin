@@ -38,7 +38,7 @@ the observable difference and resolve the choice before executing the writes.
 
 Inspect the current OpenAPI schemas, limits, required owner/admin role, and
 `imports:write` scope. Preserve stable source-workspace and record IDs. Import
-in dependency order: members, conversations, messages with thread roots before
+in dependency order: members, chats, messages with thread roots before
 replies, then reactions. Verify source-to-target IDs and original timestamps
 instead of reconstructing them from display text.
 
@@ -50,7 +50,7 @@ route before resuming writes; do not change source IDs to evade a conflict.
 
 ## Forwarding or a live bridge
 
-Resolve the target conversation and its membership from the verified Ando
+Resolve the target chat and its membership from the verified Ando
 connection. Preserve author, source channel, original time, and source link
 in the message text. Inspect the current `send_message` schema; do not copy
 legacy flat arguments into a different catalog.
