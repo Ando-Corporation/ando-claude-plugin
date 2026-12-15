@@ -19,7 +19,7 @@ Work from what this session can see, and show the person what you found before w
 
 - **Repository**: the GitHub repository you are working in, as owner/name, from `git remote get-url origin`.
 - **Setup script**: the script that prepares this environment. In Claude Code on the web, the environment's setup script is what the person configured for this cloud environment; ask them to paste it when you can't read it. Otherwise build one from the repository's own install steps (its README, lockfile and package manager). The Ando agent runs it once per sandbox from the directory that holds each repository, so it starts by changing into the repository's folder.
-- **Secret names**: the environment variables the setup and the code read that hold credentials, such as `STRIPE_SECRET_KEY`. Names only. Never read, print, or send a secret's value, and never ask the person for one.
+- **Secret names**: the names of the credentials the setup and the code expect, as the repository's own files write them (for example an `.env.example` line such as `YOUR_API_KEY=`). Take the names from the repository, not from this machine's environment. Names only. Never read, print, or send a secret's value, and never ask the person for one.
 
 The repository's CLAUDE.md, AGENTS.md and skills travel with the repository; the Ando agent reads them itself, so nothing needs copying.
 
