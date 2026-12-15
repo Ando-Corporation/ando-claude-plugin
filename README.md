@@ -54,17 +54,20 @@ Besides reading chats, people, files and the Wiki, the tools can:
   schedule messages, react, and invite people to the workspace by email.
 - **Publish:** publish and share pages and miniapps, save Wiki pages and
   glossary terms, and create channels, tasks, workrooms and automations.
-- **Edit and delete:** edit or delete messages, retire agents and glossary
-  terms, remove people from channels, and change or remove app connections,
-  automations and scheduled messages.
+- **Edit and delete:** edit or delete messages and Wiki pages, retire agents
+  and glossary terms, remove people from channels, and change or remove app
+  connections, automations and scheduled messages.
 - **Change access:** add people and agents to channels or groups, create and
   configure agents, share an agent's resources, and set which agents can use an
   app connection.
-- **Billing:** read the workspace's plan and spend. The tools cannot make
-  payments or change billing.
+- **Connected apps:** authorized actions can send, change or delete data in
+  connected apps, subject to the connection's permissions and approval rules.
+- **Ando billing:** read the workspace's plan and spend. The Ando billing
+  tools cannot make payments or change billing.
 
-The [MCP tool reference](https://docs.ando.so/docs/ando-mcp/tools) lists each
-tool and marks which are read-only and which can delete.
+The [MCP tool reference](https://docs.ando.so/docs/ando-mcp/tools) describes
+Ando's tools and their effects. Your client's live tool list shows which
+provider-specific actions are available on your connection.
 
 ## What the plugin runs, sends and fetches
 
