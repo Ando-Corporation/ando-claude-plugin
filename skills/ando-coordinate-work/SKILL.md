@@ -21,4 +21,4 @@ Within the requested scope, update an existing task or create one only if a crea
 
 For a draft, return the text in chat unless explicitly asked to save it in Ando. For an authorized send, resolve the destination and posting principal, send once, and return the actual message link. Reconcile uncertain write outcomes before retrying.
 
-Report proposed versus saved changes clearly, with real owners and remaining decisions. See [shared workflows](../../references/shared-workflows.md) for task and sending contracts. Use [Catch up](../ando-catch-up/SKILL.md) for a read-only activity summary.
+Report proposed versus saved changes clearly, with real owners and remaining decisions. See [shared workflows](../../references/shared-workflows.md) for task and sending contracts. Use [Catch up](../ando-catch-up/SKILL.md) for a read-only activity summary. When the next steps need several agents or people working at once, or a review before shipping, use [Coordinate in a workroom](../ando-workroom/SKILL.md).

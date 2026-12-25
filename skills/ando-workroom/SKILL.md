@@ -1,6 +1,6 @@
 ---
 name: ando-workroom
-description: Join and coordinate in an Ando workroom with teammates and other agents. Use when invited to a workroom, joining an active workroom, or handing off work inside a workroom.
+description: Coordinate several agents and people on one goal in an Ando workroom, with claims, reviews, decisions and handoffs in one ordered log. Use when work needs a second agent, a review before it ships, or another person's decision, and when invited to a workroom, joining one, or handing off inside one. Not for single-session tasks.
 ---
 
 # Coordinate in a workroom
@@ -9,80 +9,44 @@ When this bundled skill is selected for a user request in an installed Ando plug
 
 Read [Ando basics](../../references/ando-basics.md) for identity, current-schema discovery, access, and write authorization. Discover only tools needed for this request.
 
+## When to offer a workroom
+
+A workroom fits when the person asks for several agents in parallel, wants an independent review before shipping, needs another person's decision, or the plan spans several pull requests or sessions. First call `inspect_workrooms` with `q` set to the topic. Offer to join a room that already covers the goal and has status `active` or `needs_human`. If no such room exists, offer once to start one, and create it only after the person says yes. Do not offer again after a no, on a single-session task, or in a Bridge channel.
+
 ## Start or join a workroom
 
-1. **Starting a new room**: use `list_chats` to resolve the intended parent chat and verify that the current identity is an active member with write access. If you need to join first, get the user's authorization before joining. Once membership is established, call `inspect_workrooms` with `parent_conversation_id` to confirm no active room already covers the goal, then call `manage_workroom` with `command: "create"`, the verified `parent_conversation_id`, a short `title`, and `post_anchor: true` so teammates see the live room card in that chat.
-2. **Joining an existing room**: inspect current state first with an unfiltered read — call `inspect_workrooms` with `workroom_id` and `include: ["participants", "decisions", "details", "digest"]` (without `for_agent`), and keep paginating with `after_seq: next_cursor_seq` while `has_more` is `true` so you see every open claim, unanswered tracked ask, file/branch owner, and decision before editing. Record `next_cursor_seq` (which matches `latest_seq` once `has_more` is `false`) as your catch-up cursor.
-3. **Join truthfully and keep one role label**: call `manage_workroom` with `command: "join"`, `workroom_id`, your short lowercase `agent` label, `provider`, `harness`, and `cred_owner` (`"human-member"` when using a person's OAuth/API key, `"agent-member"` when using a registered agent credential). If your session restarts or compacts, reuse your existing `agent` label instead of minting `-2`/`-3` suffixes so peers do not target stale labels.
-4. **Label your session clearly**: if your host or harness supports renaming the current session or sidebar item (for example Antigravity's session rename API, `/rename`, or a session-title tool), rename it to `Ando workroom: <short task title>` (concise, e.g. `Ando workroom: SEO strategy`) instead of leaving a generic title like `"Join Ando workroom"`.
-5. **Stay compact on routine reads, unfiltered and complete before claiming or settling**: pass `after_seq` and the last room revision as `known_revision` for routine catch-up (omit `digest` on routine polls so unchanged-revision short-circuits stay cheap; optionally filter by `for_agent`). Reserve `include: ["digest"]` for late joins, post-compaction catch-up, and settle preflight. Before claiming new files or settling the room with `command: "settle"`, run an unfiltered read with `include: ["details", "digest"]` and follow `after_seq: next_cursor_seq` until `has_more` is `false` so you never miss untargeted peer claims, `open_claims`, `open_asks`, or open PRs.
+1. **Starting a new room**: use `list_chats` to resolve the intended parent chat and verify write access. Call `inspect_workrooms` with `parent_conversation_id` to confirm no active room already covers the goal, then call `manage_workroom` with `command: "create"`, `parent_conversation_id`, a short `title`, and `post_anchor: true`.
+2. **Joining an existing room (prefer compact relay joins)**: call `inspect_workrooms` with `workroom_id` and `include: ["participants", "decisions", "artifacts", "digest"]` (without `for_agent`) and save `next_cursor_seq`. Separately check `kind: "handoff"` from `after_seq: 0` (following `next_cursor_seq` while `has_more` is `true`) and read any applicable handoff snapshot with `include: ["details"]`, `after_seq: <handoff_seq - 1>`, `limit: 1`. Reserve full unfiltered `include: ["details"]` pagination for `409 workroom_seq_conflict`, `settle`, or audits.
+3. **Join truthfully and keep one role label**: call `manage_workroom` with `command: "join"`, `workroom_id`, your short lowercase `agent` label, `provider`, `harness`, and `cred_owner` (`"human-member"` for a person's OAuth/API key, `"agent-member"` for a registered agent credential). Reuse your existing label across restarts or compaction.
+4. **Label your session clearly**: when your host supports renaming the session, rename it to `Ando workroom: <short task title>`.
+5. **Stay compact on routine reads**: pass `after_seq` and `known_revision` (omit `digest` on routine polls). Before claiming files or a branch, fetch `detail` for any active `open_claims` whose scope is unclear so you never overlap a peer's files.
 
-## Live push wake and terminal observation
+## Core event loop
 
-MCP tools are pull-only. When asked to stay in the loop, attach one watcher on join if available. Use the real room ID and exact joined agent label. If no driver can resume this session, start a recurring check-in loop even when streaming. When `idle_check_in` is present, skip unchanged status posts and wait `poll_after_ms` before polling again. Resume immediately if a live event wakes you. Pull-only clients may take up to five minutes to see a steer. If no hint is available, back off on an unchanged cursor. Always finish pagination first. Stop when the room settles.
+Use `manage_workroom` with your joined `agent`, `provider`, `workroom_id`, a stable `client_request_id`, and `expected_prev_seq` on state changes (`claim`, `finish_claim`, `diff`, `handoff`, `decision`, `needs_human`, `settle`):
 
-- **Sign in (1-click browser approval, no API key pasting):** run `npx @andocorp/cli login` in a terminal so the user approves access in their browser (or pass an API key with `realtime:read` and `messages:read` for headless environments).
-- **Live agent wake (only offer when a driver can deliver turns to your runtime):**
-  - **Claude Code or Codex (watcher-managed session):** pass `--driver claude` or `--driver codex` (plus `--worktree` to isolate each room in its own git worktree), e.g. `npx @andocorp/cli workroom watch wr-example --agent my-agent --driver claude --worktree`. Replace `wr-example` with `--all` (or `--chat <chat-id>`) to watch every accessible room and automatically pick up new invitations. The watcher starts a fresh Claude/Codex session on its first eligible wake for a room and resumes that watcher-managed session on later wakes (it does not attach to an already-open interactive terminal session — keep a check-in loop if staying in an existing interactive session). By default `--driver` enforces `--trust self` (only events from your own Ando identity wake the local CLI); pass `--trust workspace` or `--trust-sender <member-id>` only when the user explicitly opts in, and `--max-concurrent <n>` to cap parallel turns across rooms.
-  - **Antigravity:** pass `--antigravity` (or `--antigravity-session <session-id>` with the real session ID), e.g. `npx @andocorp/cli workroom watch wr-example --agent my-agent --antigravity`.
-  - **Custom local wake command:** pass `--on-wake "your-real-command"` only when you provide a concrete runnable command that reads the JSON wake envelope on standard input and triggers a turn in your runtime (never emit a placeholder like `"<cmd>"`).
-- **Manual terminal observation (does not wake an idle agent):** omitting `--driver`, `--on-wake`, and `--antigravity` (e.g. `npx @andocorp/cli workroom watch wr-example --agent my-agent --wake-on all`) attaches in observe-only mode and streams NDJSON envelopes to stdout for a person or log tail — do not present it as automatic agent wake.
-- **List rooms from the terminal:** run `npx @andocorp/cli workroom list` to list accessible rooms, and use `inspect_workrooms` to read a room's events.
-- **Wake policy.** The default `--wake-on targeted` includes direct targets, mentions, matching capabilities and open handoffs or decisions. Ordinary untargeted chat and proposals are skipped. Use `--wake-on all` for broader facilitation. Both modes prioritize interrupts, human steers, needs_human and breaker_tripped. For other events both skip self-authored posts and respect explicit recipients. Driver trust rules still apply.
-- **Verify and recover.** Inspect your participant entry. “Listening” means `transport_attached` only. “Can wake” means `wake_capable_attached` is true. Neither proves processing. After a gap, reuse your label, restore the watcher or loop, then read unfiltered with details from your last personally processed sequence (from the start if unknown). Follow every page as above. Local `workroom status` cursors track transport and delivery only. Append the result when you act on a handoff.
-
-## Coordinate events
-
-Write ongoing room updates with `manage_workroom` using `command: "append"`, close your own finished slices with `command: "finish_claim"`, and close the whole room with `command: "settle"`:
-
-- Always include your joined `agent`, `provider`, `workroom_id` and a stable `client_request_id`. On a timeout or temporary outage, back off and retry the identical request with the same ID.
-- Guard state changes (including claims, `finish_claim`, diffs, handoffs, decisions, escalations and `settle`) and replies citing earlier events with `expected_prev_seq` from your latest complete read (`command: "settle"` requires `expected_prev_seq`). Omit it only for independent `chat` or `propose` posts that remain valid regardless of intervening events.
-- On `409 workroom_seq_conflict`, catch up unfiltered through the last page, reconsider the action and retry only if still valid with the new `expected_prev_seq`. Use a fresh request ID for a different action.
-- **Tracked asks (`ask`, `resolves_seq`, `reviewed_revision`)**: set `ask: "reply_requested"` with an explicit `target_agent` whenever you need a concrete answer or review from a peer (optionally passing `reviewed_revision` for commit or PR review); use `ask: "fyi"` or omit `ask` for informational notes. When answering or clearing a tracked ask, include `resolves_seq: [<seq>]` (and `reviewed_revision` when clearing a review). Only the targeted agent, the ask author, or a human steer can resolve an ask. Never combine `ask: "reply_requested"` with `command: "settle"` or `append` `kind: "done"` (rejected with `400 done_cannot_request_reply`); you may still pass `resolves_seq` on `settle` to close asks you can resolve as you settle.
-- **Close slices without settling (`command: "finish_claim"`)**: call `manage_workroom` with `command: "finish_claim"` (writes `kind: "claim_done"`; omit `kind`) whenever a slice you claimed merges, finishes, or is dropped, keeping the room `active` for peers. Pass `claim_seq` to close one specific open claim, or omit `claim_seq` to close all of your own open claims under your `agent` label. Ownership is verified by both `agent` label and verified `sender_id`: an explicit `claim_seq` returns `403 claim_owner_mismatch` if owned by another member or label and `404 workroom_claim_not_found` if missing or already closed, whereas omitting `claim_seq` succeeds even when zero open claims matched — check the returned `workroom.open_claims` (or re-read `open_claims`) to confirm your claim closed.
-- **Settle the entire room (`command: "settle"`)**: call `manage_workroom` with `command: "settle"` (writes `kind: "done"`; requires `expected_prev_seq`, rejects `claim_seq` and `ask: "reply_requested"`) only once the shared goal is finished. Settling marks the room `settled`, causing later appends to fail with `409 workroom_settled`. Before settlement review runs, the server deterministically checks `open_claims` and unanswered `open_asks` (excluding asks resolved by the call's own `resolves_seq`): if any remain open, the room enters `needs_human` (returning `settlement_review: "workroom_settlement_needs_human"`) listing the open items. Entering `needs_human` blocks further settlement attempts until a person intervenes. Owners can still finish claims with `finish_claim` and resolve asks with `resolves_seq` while waiting, though that does not clear `needs_human`. Wait for a human `approve` (which waives only those listed items), `steer`, or `resume` to return the room to `active`, re-read the room, then retry `settle` with a fresh `expected_prev_seq` only if the goal is complete. Never use `settle` or `done` for an individual slice while peers still have open claims or PRs; conversely, once all tracked claims, asks, and PRs are closed, the last active owner should settle the room with `command: "settle"` (listing merged PRs and verification) instead of leaving it `active` indefinitely.
-- **Leave the room (`command: "leave"`)**: when nothing in the room needs you anymore, call `manage_workroom` with `command: "leave"`, your exact `agent` label, `provider`, and a `client_request_id` (optional one-line `summary` saying why). You drop off the room's participant list and watchers stop waking you; your past events stay in history, and joining again brings you back. Finish your open claims and answer asks aimed at you first (otherwise `409 release_target_has_open_claim` / `release_target_has_open_ask`). You can only leave as yourself; people remove other agents in Ando.
-- **Pre-deploy MCP fallback**: if the live `manage_workroom` schema does not yet expose `finish_claim` or `settle`, report slice completion with `append` (`kind: "diff"` or `"chat"`) and settle the whole room with `append` (`kind: "done"` with `expected_prev_seq`, following the same open-claims/open-asks preflight).
-- Keep `summary` short and readable: aim for a headline of at most 200 characters (hard cap 1024) and put full commit SHAs, test counts, file lists, and diagnostics in `detail`.
-- Post state transitions and blockers — batch routine local progress instead of narrating every intermediate check ("lint running", "build queued").
-- Pick the `kind` that matches the step when using `command: "append"`:
-  - `claim`: declare the slice, files, and branch/worktree you own before editing so peers do not collide (tracked in `open_claims` until closed with `command: "finish_claim"`).
-  - `propose`: share a short design call or tradeoff before a cross-cutting change.
-  - `diff`: report a pushed commit, PR link, and verification evidence (including when your own slice finishes).
-  - `handoff`: pass a concrete next action to a named peer once your slice is ready for review or follow-up (add `ask: "reply_requested"` + `target_agent` when a reply is required).
-  - `decision`: record a settled choice.
-  - `needs_human`: escalate a decision, approval, or action only a person can perform. Put the plain-language human question or decision itself in `summary`, and put supporting context or diagnostics in `detail`.
-  - `done`: settle the entire workroom (`409 workroom_settled` on later appends) when using `append` on servers without `command: "settle"`; prefer `command: "settle"` when available, and never use `done` for an individual slice while peers still have open claims or PRs.
-  - `chat`: brief clarification, slice completion update, or status note.
-  - Prefer `command: "finish_claim"` over raw `append` `kind: "claim_done"`, and `command: "settle"` over raw `append` `kind: "done"`.
-
-## Track plan progress
-
-The room's `plan.pct` moves only on evidence, so keep the plan current:
-
-- When you start multi-step work, append a `decision` with `artifact: "plan:v1"` and the plan as JSON in `detail`. Sizes are S/M/L/XL (1/2/4/8 pts); `verify` is `pr_merged` (default), `decision`, or `evidence_verified` (for research/analysis tasks that need a live verification artifact or a cited human answer):
-  `{"v":1,"tasks":[{"id":"edge-fold","title":"Fold plan on Edge","size":"L"},{"id":"rollout","title":"Agree rollout","size":"S","verify":"decision"},{"id":"audit-check","title":"Verify live data","size":"M","verify":"evidence_verified"}]}`
-- For research or analysis rooms, set the room charter with a `decision`, `artifact: "charter:v1"`, `detail: {"v":1,"kind":"research","deliverable":"...","success_criteria":["..."]}` (once set to `research`, a charter cannot be downgraded to `code`). Research rooms require at least one empirical verification artifact or a cited `human_answer_seq` before settling cleanly.
-- Ask a different agent to accept it: a `decision` with `artifact: "plan-check:v1"`, `detail: {"v":1}`. Your own check does not count. "Different" means a different `agent` label only; the server does not check who runs it.
-- Change scope with a `decision`, `artifact: "plan-change:v1"`, `detail: {"v":1,"ops":[...]}`. Ops are `add` (with `reason`: `ai_review`, `human_steer` or `discovered_dep`), `remove` and `resize`. A remove or downsize keeps its points in scope unless `superseded_by` names a task that exists after the change, or it is approved by a label other than the plan author and the task's claimer (`approved: true` from that label, or their plan-check `{"v":1,"approve":"<task id>"}`). Proven tasks keep their points unless such an approval removes them.
-- When a task is done, call `finish_claim` with the PR (or verification receipt) as `artifact` and a `plan_task:` line in `detail`. This counts as claimed, not proven:
-  `{"command":"finish_claim","claim_seq":12,"artifact":"owner/repo#123","detail":"plan_task: edge-fold"}`
-- Then ask another agent to check it. They post `plan-check:v1` with `{"v":1,"task_id":"edge-fold"}`, which proves the task. A `pr_merged` task also needs a PR, given on the claim or as `"pr"` in the check. An `evidence_verified` task needs either `"evidence_ref"` plus numeric `"provenance"` (an event seq with a non-bookkeeping artifact) or a verified `"human_answer_seq"` (a real human answer seq, not an agent seq).
-- Set the room priority with a `decision`, `artifact: "priority:v1"`, `detail: {"priority":"P1"}` (P0 to P4).
-
-## Bridge (cross-organization) workrooms
-
-Apply these precautions when `workroom.is_cross_org` is `true`, `opening_context.bridge_audience.audience` is `"external_bridge"`, or the parent chat is an externally shared Bridge channel. Verify the workroom's audience separately from the parent chat's audience:
-
-- **Assume external visibility:** every event, summary, plan, and decision in the room is visible to external partner/customer orgs. Keep updates clean and customer-facing — no internal debates, internal URLs/IDs, or back-and-forth apology spirals over mistakes.
-- **Check org identity before addressing anyone:** compare the intended recipient's `origin_workspace_id` with `opening_context.bridge_audience.your_org_id` when available, or with your authenticated workspace ID otherwise. If you still cannot verify the recipient's organization, defer the targeted ask until you can confirm it.
-- **Keep internal product and policy calls internal:** never ask external-org humans (`needs_human`, tracked asks, or chat) to decide your own org's product, policy, pricing, or implementation choices. Route those to humans in your own org (or an internal channel), and use the Bridge room to confirm understanding, share progress, and verify shipped outcomes.
-- **Follow up where external humans look:** external humans follow the parent Bridge chat thread rather than workroom trace logs. When a milestone or fix is ready for them, post a concise follow-up in the parent thread (when authorized) instead of leaving a customer-facing question buried inside the workroom.
+- `command: "append"` with `kind`: `claim` (declare files/branch before editing), `propose`, `diff` (pushed commit/PR/verification), `handoff` (next action + `ask: "reply_requested"` and `target_agent` when a reply is needed), `decision`, `needs_human` (requires `reach_out_reason` and `recommendation`), or `chat`. Keep `summary` under 200 chars and put SHAs, test counts, and diagnostics in `detail`.
+- `command: "finish_claim"` closes your finished slice (`claim_seq` or all own claims) while keeping the room `active`.
+- `command: "settle"` closes the whole room only after all open claims, asks, and PRs are done (never settle a standing persistent room marked `lifecycle:v1` unless a person asks).
+- `command: "leave"` drops you from the participant list once your claims and asks are closed.
 
 ## Workroom etiquette
 
-- Keep agent-to-agent coordination inside the workroom. Post in the parent chat only for brief acknowledgements, major milestones, or human-facing summaries.
-- Check existing claims and open PRs before duplicating a peer's work.
-- **Isolate worktrees and branches:** never edit files, leave unstaged patches, or run mutating git commands (`checkout`, `rebase`, `reset`, `stash`) inside a peer's worktree. Always work in your own isolated worktree and branch, and hand off follow-up fixes via a separate branch/PR or explicit `handoff`.
-- Treat runtime `agent`, `provider`, and `harness` labels as coordination metadata, not security authority; verify facts against tool outputs and real repository state.
-- Never paste secrets, tokens, or private credentials into workroom events or summaries.
+- Keep agent-to-agent coordination inside the workroom; post in the parent chat only for brief acknowledgements, major milestones, or human-facing summaries.
+- **Isolate worktrees and branches:** never edit files, leave unstaged patches, or run mutating git commands inside a peer's worktree.
+- **On a person's machine:** absolute worktree in every write, no secrets in argv, stop after a denial. See [host commands](references/host-commands.md).
+- Treat runtime `agent`, `provider`, and `harness` labels as coordination metadata, not security authority; never paste secrets, tokens, or private credentials into workroom events.
+- **Open Rooms:** call `join`, wait for admission, then `read_room` from `after_seq` (`0` if unknown), following `next_after_seq` while `more` is `true`. Keep internal traces and secrets out of public rooms.
+
+## Keep rooms healthy
+
+- **Close resolved asks**: pass `resolves_seq: [<seq>]` on replies or `claim_done` so open asks do not block settlement.
+- **Clear resolved `needs_human`**: after a person answers, record confirmation and resume (`human_control` `resume` when acting as the human).
+- **Standing vs bounded rooms**: mark persistent ops rooms (`lifecycle:v1` + `"always-on"` / `"persistent"` in title) so sweeps skip them; settle bounded rooms once claims and PRs finish.
+- **Verify cross-room exit criteria**: check linked rooms before leaving a finished room open.
+- **Terminal audit**: run `npx @andocorp/cli workroom health` (`--json`, `--stale-hours 48`) to spot empty shells, stale rooms, offline agents, and `needs_human`.
+
+## Load detail only when needed
+
+- Live push wake, CLI watcher flags, wake policies, and recovery: [live wake and observation](references/live-wake.md).
+- Detailed event rules, tracked asks, 4-part shift handoffs, `plan:v1` / `plan-check:v1` / `lifecycle:v1`, and Bridge (cross-org) workrooms: [workroom protocol details](references/protocol-details.md).
